@@ -1,0 +1,24 @@
+{
+  "name": "l-app",
+  "version": "1.0.0",
+  "description": "learning app",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/itachi-A1/L-app.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/itachi-A1/L-app/issues"
+  },
+  "homepage": "https://github.com/itachi-A1/L-app#readme",
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  }
+}
