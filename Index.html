@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OmniMentor v2</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --card-2: #1a2338;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+      --border: #25324d;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 76px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 15, 25, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 1.1rem; }
+    header span { font-size: 0.72rem; color: var(--ok); background: rgba(52,211,153,0.12); padding: 3px 8px; border-radius: 999px; }
+
+    main { padding: 14px; max-width: 720px; margin: 0 auto; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card h2 { margin: 0 0 8px 0; font-size: 1rem; }
+    .card p.sub { margin: 0 0 10px 0; color: var(--muted); font-size: 0.84rem; }
+
+    input, textarea, select {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+    textarea { min-height: 74px; resize: vertical; }
+
+    button {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #08101c;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      width: 100%;
+    }
+    button.secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 600;
+    }
+    button.small { width: auto; padding: 7px 11px; font-size: 0.8rem; }
+    button.listening { background: #ef4444; color: #fff; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      background: var(--card-2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .chip.active { background: rgba(56,189,248,0.2); border-color: var(--accent); }
+
+    #tutorOutput {
+      white-space: pre-wrap;
+      line-height: 1.55;
+      font-size: 0.92rem;
+      color: #e2e8f0;
+    }
+    .svg-box {
+      background: #0d1322;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-top: 10px;
+      overflow-x: auto;
+      text-align: center;
+    }
+    .svg-box svg { max-width: 100%; height: auto; }
+
+    .quiz-box {
+      margin-top: 10px;
+      padding: 12px;
+      background: var(--card-2);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .quiz-q { font-weight: 600; margin-bottom: 8px; font-size: 0.92rem; }
+    .quiz-opt {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    .quiz-opt.correct { border-color: var(--ok); background: rgba(52,211,153,0.16); color: var(--ok); }
+    .quiz-opt.wrong { border-color: var(--err); background: rgba(248,113,113,0.16); color: var(--err); }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat .num { font-size: 1.35rem; font-weight: 800; color: var(--accent); }
+    .stat .lbl { font-size: 0.72rem; color: var(--muted); }
+
+    .log-item, .news-item {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .log-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .log-item:last-child, .news-item:last-child { border-bottom: none; }
+    .log-title, .news-title { font-size: 0.9rem; font-weight: 600; }
+    .log-meta, .news-meta { font-size: 0.74rem; color: var(--muted); margin: 3px 0 6px; }
+
+    #canvas3d {
+      width: 100%;
+      height: 300px;
+      background: #080c14;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+      touch-action: none;
+    }
+    .slider-row { margin-top: 10px; }
+    .slider-row label { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); margin-bottom: 2px; }
+
+    nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 64px;
+      background: rgba(11, 15, 25, 0.96);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 30;
+    }
+    nav button {
+      background: none;
+      color: var(--muted);
+      border-radius: 0;
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 6px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+    nav button.active { color: var(--accent); }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .status { font-size: 0.8rem; color: var(--ok); margin-top: 6px; }
+    .err { font-size: 0.82rem; color: var(--err); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>OmniMentor</h1>
+    <span>v2 Full</span>
+  </header>
+
+  <main>
+    <!-- TAB 1: TUTOR + VOICE + QUIZ -->
+    <section id="tab-tutor" class="tab active">
+      <div class="card">
+        <h2>Ask Your Personal Tutor</h2>
+        <p class="sub">Speak or type any topic. First-principles explanation + diagram sketch + quick quiz.</p>
+        <div class="chips">
+          <span class="chip" onclick="setTopic('Quantum Superposition')">Superposition</span>
+          <span class="chip" onclick="setTopic('How Transformers (AI) Work')">AI Transformers</span>
+          <span class="chip" onclick="setTopic('Electromagnetic Waves')">EM Waves</span>
+          <span class="chip" onclick="setTopic('CRISPR Gene Editing')">CRISPR Bio</span>
+          <span class="chip" onclick="setTopic('Cold War Geopolitics')">World History</span>
+        </div>
+        <textarea id="topicInput" placeholder="e.g., Teach me quantum superposition like a friend..."></textarea>
+        <div class="row" style="margin-bottom:8px;">
+          <button onclick="askTutor()">Teach Me</button>
+          <button id="micBtn" class="secondary small" onclick="toggleVoiceInput()">🎤 Speak</button>
+        </div>
+        <div class="row">
+          <button class="secondary small" onclick="markLearnedCurrent()">+ Log Topic</button>
+          <button class="secondary small" onclick="generateQuiz()">📝 Quiz Me</button>
+          <button class="secondary small" onclick="speakText()">🔊 Read</button>
+          <button class="secondary small" onclick="stopSpeaking()">⏹ Stop</button>
+        </div>
+        <div id="tutorStatus" class="status"></div>
+      </div>
+
+      <div class="card" id="resultCard" style="display:none;">
+        <h2>Explanation</h2>
+        <div id="tutorOutput"></div>
+        <div id="svgContainer" class="svg-box" style="display:none;"></div>
+      </div>
+
+      <div class="card" id="quizCard" style="display:none;">
+        <h2>Quick Mastery Quiz</h2>
+        <div id="quizContainer"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: NEWS FEED -->
+    <section id="tab-news" class="tab">
+      <div class="card">
+        <h2>Live Science & Tech News</h2>
+        <p class="sub">Pick a feed to load the latest headlines and tap "Explain" to learn the concept behind any story.</p>
+        <div class="chips" id="newsChips">
+          <span class="chip active" onclick="loadNews('ai', this)">AI & Tech</span>
+          <span class="chip" onclick="loadNews('physics', this)">Physics (arXiv)</span>
+          <span class="chip" onclick="loadNews('bio', this)">Biology</span>
+        </div>
+        <button class="secondary small" onclick="loadNews(currentFeed)">↻ Refresh Feed</button>
+        <div id="newsStatus" class="status"></div>
+      </div>
+      <div class="card">
+        <div id="newsList"><p class="sub">Tap a category or Refresh to load headlines.</p></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 3D LAB -->
+    <section id="tab-3d" class="tab">
+      <div class="card">
+        <h2>Interactive 3D Lab</h2>
+        <p class="sub">Drag to rotate with your finger. Switch modes below.</p>
+        <div class="chips" id="modeChips">
+          <span class="chip active" onclick="set3DMode('superposition', this)">Superposition</span>
+          <span class="chip" onclick="set3DMode('em', this)">EM Wave</span>
+          <span class="chip" onclick="set3DMode('vector', this)">3D Vectors</span>
+        </div>
+        <canvas id="canvas3d"></canvas>
+
+        <div class="slider-row">
+          <label><span id="lblA">Wave A Frequency</span><span id="valA">1.5</span></label>
+          <input type="range" id="slideA" min="0.5" max="4" step="0.1" value="1.5" />
+        </div>
+        <div class="slider-row">
+          <label><span id="lblB">Wave B Frequency</span><span id="valB">2.5</span></label>
+          <input type="range" id="slideB" min="0.5" max="4" step="0.1" value="2.5" />
+        </div>
+        <div class="slider-row">
+          <label><span id="lblC">Phase Shift</span><span id="valC">0.0</span></label>
+          <input type="range" id="slideC" min="0" max="6.28" step="0.1" value="0" />
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DASHBOARD -->
+    <section id="tab-dash" class="tab">
+      <div class="stats">
+        <div class="stat"><div class="num" id="statTotal">0</div><div class="lbl">Topics</div></div>
+        <div class="stat"><div class="num" id="statMastered">0</div><div class="lbl">Mastered</div></div>
+        <div class="stat"><div class="num" id="statQueue">0</div><div class="lbl">Next Up</div></div>
+      </div>
+      <div class="card">
+        <h2>Add Next Topic</h2>
+        <div class="row">
+          <input id="newTopicInput" placeholder="e.g., Entropy, Neural Networks..." style="margin-bottom:0;" />
+          <button class="small" onclick="addQueueTopic()">Add</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Learning Roadmap</h2>
+        <div id="learningList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: SETUP -->
+    <section id="tab-settings" class="tab">
+      <div class="card">
+        <h2>Gemini API Setup</h2>
+        <p class="sub">Stored only in this browser (localStorage). Sent directly to Google's API.</p>
+        <input type="password" id="apiKeyInput" placeholder="Paste Gemini API key (AIza...)" />
+        <select id="modelSelect">
+          <option value="gemini-3.8-flash">gemini-3.8-flash (Fast & Balanced)</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Lightest)</option>
+          <option value="gemini-4-carbon">gemini-4-carbon (Deep Reasoning)</option>
+        </select>
+        <button onclick="saveSettings()">Save Settings</button>
+        <div id="settingsStatus" class="status"></div>
+      </div>
+      <div class="card">
+        <h2>Data</h2>
+        <button class="secondary" onclick="clearAllData()">Reset Local Learning History</button>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button class="active" onclick="switchTab('tutor', this)"><span>🧠</span><span>Tutor</span></button>
+    <button onclick="switchTab('news', this)"><span>📰</span><span>News</span></button>
+    <button onclick="switchTab('3d', this)"><span>🌊</span><span>3D Lab</span></button>
+    <button onclick="switchTab('dash', this)"><span>📊</span><span>Roadmap</span></button>
+    <button onclick="switchTab('settings', this)"><span>⚙️</span><span>Setup</span></button>
+  </nav>
+
+  <script>
+    // ---- STATE ----
+    const STORAGE_KEY = 'omnimentor_v2_data';
+    const DEFAULT_STATE = {
+      apiKey: '',
+      model: 'gemini-3.8-flash',
+      topics: [
+        { id: 1, title: 'Quantum Superposition', status: 'learning', date: new Date().toLocaleDateString() },
+        { id: 2, title: 'Electromagnetic Waves', status: 'queue', date: new Date().toLocaleDateString() },
+        { id: 3, title: 'Neural Networks & Backprop', status: 'queue', date: new Date().toLocaleDateString() }
+      ]
+    };
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || DEFAULT_STATE;
+    let lastExplanation = '';
+    let currentFeed = 'ai';
+    let mode3D = 'superposition';
+
+    function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    // ---- NAV ----
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (id === 'dash') renderDashboard();
+      if (id === '3d') resizeCanvas();
+    }
+
+    function setTopic(text) {
+      document.getElementById('topicInput').value = `Teach me ${text} in simple language from first principles.`;
+    }
+
+    // ---- SETTINGS ----
+    document.getElementById('apiKeyInput').value = state.apiKey || '';
+    document.getElementById('modelSelect').value = state.model || 'gemini-3.8-flash';
+    function saveSettings() {
+      state.apiKey = document.getElementById('apiKeyInput').value.trim();
+      state.model = document.getElementById('modelSelect').value;
+      persist();
+      document.getElementById('settingsStatus').textContent = 'Saved locally.';
+    }
+    function clearAllData() {
+      if (!confirm('Clear all logged topics and settings?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      document.getElementById('apiKeyInput').value = '';
+      renderDashboard();
+    }
+
+    // ---- GEMINI HELPER ----
+    async function callGemini(systemPrompt, userPrompt) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${state.model}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.apiKey },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }]
+          })
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+      return data.candidates?.[0]?.content?.parts?.map(p => p.text).join('\n') || '';
+    }
+
+    // ---- TUTOR ----
+    async function askTutor() {
+      const prompt = document.getElementById('topicInput').value.trim();
+      const status = document.getElementById('tutorStatus');
+      const out = document.getElementById('tutorOutput');
+      const svgBox = document.getElementById('svgContainer');
+      const card = document.getElementById('resultCard');
+
+      if (!prompt) { status.className = 'err'; status.textContent = 'Enter or speak a topic first.'; return; }
+      if (!state.apiKey) { status.className = 'err'; status.textContent = 'Add your Gemini API key in Setup first.'; return; }
+
+      status.className = 'status';
+      status.textContent = `Thinking with ${state.model}...`;
+      card.style.display = 'block';
+      out.textContent = '';
+      svgBox.style.display = 'none';
+      svgBox.innerHTML = '';
+
+      const sys = `You are OmniMentor, a warm personal tutor and best friend.
+Explain the topic simply from first principles:
+1. Give an intuitive everyday analogy.
+2. Explain the core mechanism step by step.
+3. Include one real-world example.
+4. At the end, include a simple labeled SVG diagram (<svg viewBox="0 0 360 180" ...>...</svg>) inside an \`\`\`svg ... \`\`\` block using dark background #0d1322 and bright strokes (#38bdf8, #818cf8, #34d399, #eef2ff).`;
+
+      try {
+        const fullText = await callGemini(sys, prompt);
+        const svgMatch = fullText.match(/```svg\s*([\s\S]*?)```/i);
+        if (svgMatch) {
+          lastExplanation = fullText.replace(svgMatch[0], '').trim();
+          svgBox.innerHTML = svgMatch[1].trim();
+          svgBox.style.display = 'block';
+        } else {
+          lastExplanation = fullText;
+        }
+        out.textContent = lastExplanation;
+        status.textContent = 'Done.';
+      } catch (err) {
+        status.className = 'err';
+        status.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    // ---- VOICE (STT & TTS) ----
+    let recognition = null, isListening = false;
+    function toggleVoiceInput() {
+      const btn = document.getElementById('micBtn');
+      const status = document.getElementById('tutorStatus');
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { status.className = 'err'; status.textContent = 'Speech recognition not supported in this browser.'; return; }
+      if (isListening) { recognition.stop(); return; }
+
+      recognition = new SR();
+      recognition.lang = 'en-IN';
+      recognition.interimResults = false;
+      recognition.onstart = () => { isListening = true; btn.classList.add('listening'); btn.textContent = '⏹ Stop'; status.textContent = 'Listening...'; };
+      recognition.onresult = (e) => {
+        const txt = e.results[0][0].transcript;
+        document.getElementById('topicInput').value = txt;
+        status.textContent = 'Heard: ' + txt;
+      };
+      recognition.onerror = (e) => { status.className = 'err'; status.textContent = 'Mic error: ' + e.error; };
+      recognition.onend = () => { isListening = false; btn.classList.remove('listening'); btn.textContent = '🎤 Speak'; };
+      recognition.start();
+    }
+
+    function speakText() {
+      const txt = lastExplanation || document.getElementById('tutorOutput').textContent;
+      if (!txt || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt.slice(0, 1200));
+      u.rate = 1.0;
+      window.speechSynthesis.speak(u);
+    }
+    function stopSpeaking() { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }
+
+    // ---- QUIZ MODE ----
+    async function generateQuiz() {
+      const topic = document.getElementById('topicInput').value.trim();
+      const status = document.getElementById('tutorStatus');
+      const qCard = document.getElementById('quizCard');
+      const qBox = document.getElementById('quizContainer');
+      if (!topic || !state.apiKey) { status.className = 'err'; status.textContent = 'Enter a topic and set your API key first.'; return; }
+
+      status.className = 'status';
+      status.textContent = 'Generating quiz...';
+      qCard.style.display = 'block';
+      qBox.innerHTML = '<p class="sub">Building questions...</p>';
+
+      const sys = `Return ONLY valid JSON (no markdown fences) with this exact shape:
+{"questions":[{"q":"Question text?","options":["A","B","C","D"],"answer":0,"explain":"Short reason"}]}`;
+      try {
+        const raw = await callGemini(sys, `Create 3 concise MCQ questions testing core understanding of: ${topic}`);
+        const cleaned = raw.replace(/```json|```/gi, '').trim();
+        const parsed = JSON.parse(cleaned);
+        qBox.innerHTML = '';
+        parsed.questions.forEach((item, idx) => {
+          const div = document.createElement('div');
+          div.className = 'quiz-box';
+          div.innerHTML = `<div class="quiz-q">${idx + 1}. ${item.q}</div>`;
+          const fb = document.createElement('div');
+          fb.className = 'log-meta';
+          item.options.forEach((opt, i) => {
+            const b = document.createElement('button');
+            b.className = 'quiz-opt';
+            b.textContent = opt;
+            b.onclick = () => {
+              div.querySelectorAll('.quiz-opt').forEach(x => x.disabled = true);
+              if (i === item.answer) { b.classList.add('correct'); fb.textContent = 'Correct! ' + item.explain; }
+              else { b.classList.add('wrong'); fb.textContent = `Answer: ${item.options[item.answer]}. ${item.explain}`; }
+            };
+            div.appendChild(b);
+          });
+          div.appendChild(fb);
+          qBox.appendChild(div);
+        });
+        status.textContent = 'Quiz ready.';
+      } catch (err) {
+        qBox.innerHTML = `<p class="err">Could not parse quiz: ${err.message}</p>`;
+      }
+    }
+
+    // ---- NEWS FEED (RSS via rss2json) ----
+    const FEEDS = {
+      ai: 'https://feeds.feedburner.com/TechCrunch/',
+      physics: 'https://rss.arxiv.org/rss/physics.gen-ph',
+      bio: 'https://www.sciencedaily.com/rss/top/science.xml'
+    };
+    async function loadNews(key, chipEl) {
+      currentFeed = key;
+      if (chipEl) {
+        document.querySelectorAll('#newsChips .chip').forEach(c => c.classList.remove('active'));
+        chipEl.classList.add('active');
+      }
+      const list = document.getElementById('newsList');
+      const status = document.getElementById('newsStatus');
+      status.className = 'status';
+      status.textContent = 'Loading headlines...';
+      try {
+        const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(FEEDS[key])}`);
+        const data = await res.json();
+        if (!data.items?.length) throw new Error('No articles returned.');
+        list.innerHTML = '';
+        data.items.slice(0, 8).forEach(item => {
+          const div = document.createElement('div');
+          div.className = 'news-item';
+          const safeTitle = item.title.replace(/'/g, '');
+          div.innerHTML = `
+            <div class="news-title">${item.title}</div>
+            <div class="news-meta">${item.pubDate || ''}</div>
+            <div class="row">
+              <button class="secondary small" onclick="explainHeadline('${safeTitle}')">🧠 Explain This</button>
+              <a href="${item.link}" target="_blank" style="color:var(--accent);font-size:0.8rem;text-decoration:none;">Read ↗</a>
+            </div>
+          `;
+          list.appendChild(div);
+        });
+        status.textContent = `Loaded ${Math.min(8, data.items.length)} stories.`;
+      } catch (err) {
+        status.className = 'err';
+        status.textContent = 'Feed error: ' + err.message;
+      }
+    }
+    function explainHeadline(title) {
+      document.getElementById('topicInput').value = `Explain the science/tech behind this headline in simple language: "${title}"`;
+      switchTab('tutor', document.querySelectorAll('nav button')[0]);
+      askTutor();
+    }
+
+    // ---- DASHBOARD ----
+    function markLearnedCurrent() {
+      const text = document.getElementById('topicInput').value.trim();
+      if (!text) return;
+      const short = text.replace(/^Teach me\s+/i, '').slice(0, 48);
+      state.topics.unshift({ id: Date.now(), title: short, status: 'learning', date: new Date().toLocaleDateString() });
+      persist();
+      document.getElementById('tutorStatus').className = 'status';
+      document.getElementById('tutorStatus').textContent = `Logged "${short}".`;
+    }
+    function addQueueTopic() {
+      const input = document.getElementById('newTopicInput');
+      const title = input.value.trim();
+      if (!title) return;
+      state.topics.push({ id: Date.now(), title, status: 'queue', date: new Date().toLocaleDateString() });
+      input.value = '';
+      persist();
+      renderDashboard();
+    }
+    function cycleStatus(id) {
+      const order = ['queue', 'learning', 'mastered'];
+      const t = state.topics.find(x => x.id === id);
+      if (!t) return;
+      t.status = order[(order.indexOf(t.status) + 1) % order.length];
+      persist();
+      renderDashboard();
+    }
+    function deleteTopic(id) {
+      state.topics = state.topics.filter(x => x.id !== id);
+      persist();
+      renderDashboard();
+    }
+    function renderDashboard() {
+      document.getElementById('statTotal').textContent = state.topics.length;
+      document.getElementById('statMastered').textContent = state.topics.filter(t => t.status === 'mastered').length;
+      document.getElementById('statQueue').textContent = state.topics.filter(t => t.status === 'queue').length;
+      const list = document.getElementById('learningList');
+      list.innerHTML = '';
+      state.topics.forEach(t => {
+        const div = document.createElement('div');
+        div.className = 'log-item';
+        const c = t.status === 'mastered' ? '#34d399' : t.status === 'learning' ? '#38bdf8' : '#fbbf24';
+        div.innerHTML = `
+          <div><div class="log-title">${t.title}</div><div class="log-meta">${t.date}</div></div>
+          <div class="row">
+            <button class="secondary small" style="color:${c}" onclick="cycleStatus(${t.id})">${t.status}</button>
+            <button class="secondary small" onclick="deleteTopic(${t.id})">✕</button>
+          </div>`;
+        list.appendChild(div);
+      });
+    }
+
+    // ---- 3D LAB ----
+    const canvas = document.getElementById('canvas3d');
+    const ctx = canvas.getContext('2d');
+    let rotY = 0.6, rotX = 0.35, dragging = false, lastX = 0, lastY = 0, tAnim = 0;
+
+    function set3DMode(m, el) {
+      mode3D = m;
+      document.querySelectorAll('#modeChips .chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      if (m === 'superposition') {
+        document.getElementById('lblA').textContent = 'Wave A Frequency';
+        document.getElementById('lblB').textContent = 'Wave B Frequency';
+        document.getElementById('lblC').textContent = 'Phase Shift';
+      } else if (m === 'em') {
+        document.getElementById('lblA').textContent = 'Wave Frequency';
+        document.getElementById('lblB').textContent = 'Amplitude';
+        document.getElementById('lblC').textContent = 'Speed';
+      } else {
+        document.getElementById('lblA').textContent = 'Vector A Length';
+        document.getElementById('lblB').textContent = 'Vector B Length';
+        document.getElementById('lblC').textContent = 'Angle (rad)';
+      }
+    }
+
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width) return;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      rotY += (e.clientX - lastX) * 0.01;
+      rotX = Math.max(-1.2, Math.min(1.2, rotX + (e.clientY - lastY) * 0.01));
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener('pointerup', () => dragging = false);
+
+    function project(x, y, z, w, h) {
+      const cy = Math.cos(rotY), sy = Math.sin(rotY);
+      const cx = Math.cos(rotX), sx = Math.sin(rotX);
+      const x1 = x * cy - z * sy;
+      const z1 = x * sy + z * cy;
+      const y1 = y * cx - z1 * sx;
+      const z2 = y * sx + z1 * cx + 4.8;
+      const s = Math.min(w, h) * 0.9 / z2;
+      return [w / 2 + x1 * s, h / 2 - y1 * s];
+    }
+    function line3D(x1,y1,z1,x2,y2,z2,col,lw,w,h) {
+      const [ax,ay] = project(x1,y1,z1,w,h), [bx,by] = project(x2,y2,z2,w,h);
+      ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = lw;
+      ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke();
+    }
+    function drawCurve(fn, col, lw, w, h) {
+      ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = lw;
+      for (let i = 0; i <= 80; i++) {
+        const u = (i / 80) * 4 - 2;
+        const [x,y,z] = fn(u);
+        const [px,py] = project(x,y,z,w,h);
+        if (i === 0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+    }
+
+    function drawLoop() {
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
+      if (w > 0 && h > 0) {
+        ctx.clearRect(0, 0, w, h);
+        const a = parseFloat(document.getElementById('slideA').value);
+        const b = parseFloat(document.getElementById('slideB').value);
+        const c = parseFloat(document.getElementById('slideC').value);
+        document.getElementById('valA').textContent = a.toFixed(1);
+        document.getElementById('valB').textContent = b.toFixed(1);
+        document.getElementById('valC').textContent = c.toFixed(1);
+
+        line3D(-2.2,0,0, 2.2,0,0, '#334155', 1, w, h);
+        line3D(0,-1.2,0, 0,1.2,0, '#1e293b', 1, w, h);
+        line3D(0,0,-1.2, 0,0,1.2, '#1e293b', 1, w, h);
+
+        if (mode3D === 'superposition') {
+          drawCurve(x => [x, 0.45*Math.sin(a*x*Math.PI - tAnim), 0], '#38bdf8', 2, w, h);
+          drawCurve(x => [x, 0.45*Math.sin(b*x*Math.PI - tAnim + c), 0], '#818cf8', 2, w, h);
+          drawCurve(x => [x, 0.45*Math.sin(a*x*Math.PI - tAnim)+0.45*Math.sin(b*x*Math.PI - tAnim + c), 0], '#34d399', 3, w, h);
+        } else if (mode3D === 'em') {
+          const amp = b * 0.35;
+          drawCurve(x => [x, amp*Math.sin(a*x*Math.PI - tAnim*(0.4+c*0.2)), 0], '#38bdf8', 2.5, w, h);
+          drawCurve(x => [x, 0, amp*Math.sin(a*x*Math.PI - tAnim*(0.4+c*0.2))], '#f472b6', 2.5, w, h);
+        } else {
+          const ax = a*0.5, ay = 0.6, az = 0.2;
+          const bx = Math.cos(c)*b*0.45, by = 0.2, bz = Math.sin(c)*b*0.45;
+          line3D(0,0,0, ax,ay,az, '#38bdf8', 3, w, h);
+          line3D(0,0,0, bx,by,bz, '#818cf8', 3, w, h);
+          line3D(0,0,0, ax+bx,ay+by,az+bz, '#34d399', 3.5, w, h);
+          line3D(ax,ay,az, ax+bx,ay+by,az+bz, '#475569', 1, w, h);
+          line3D(bx,by,bz, ax+bx,ay+by,az+bz, '#475569', 1, w, h);
+        }
+      }
+      tAnim += 0.05;
+      requestAnimationFrame(drawLoop);
+    }
+
+    renderDashboard();
+    drawLoop();
+  </script>
+</body>
+</html>
